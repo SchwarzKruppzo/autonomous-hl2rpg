@@ -73,38 +73,34 @@ local function TryRequireModule(name)
 	return pcall(require, name)
 end
 
-local statusx = TryRequireModule("statusx")
-local quax = TryRequireModule("quax")
-local modulesAvailable = statusx and quax
+local ainfoAvailable = TryRequireModule("ainfo")
 
-if modulesAvailable and query then
-	query.EnableInfoDetour(true)
-end
+if ainfoAvailable and PLUGIN.AllowAllConnections then
+	ainfo.AllowAllConnections()
 
-function PLUGIN:GetOnline()
-	return player.GetCount()
+	ErrorNoHalt("[Anonymous System] Server launched in offline mode (AllowAllConnections = true). Non-Steam and multi-run clients are now allowed!")
 end
 
 local cache_steamid = {}
 function PLUGIN:STATUS_PLAYERINFO(client, players)
 	local ourinfo = {}
-	local lastUserID = 2
 
-  	for k, v in pairs(players) do
-  		if !cache_steamid[v.steamid] then
-  			cache_steamid[v.steamid] = util.SteamIDTo64(v.steamid)
-  		end
-  		local a = player.GetBySteamID64(util.SteamIDTo64(v.steamid))
-  		local name = "Anon"
-  		if a and a:GetCharacter() then
-  			name = a:GetName()
-  		end
-  		v.userid = lastUserID
-  		v.name = name
+	for k, v in pairs(players) do
+		if !cache_steamid[v.steamid] then
+			cache_steamid[v.steamid] = util.SteamIDTo64(v.steamid)
+		end
+		
+		local name = "Anon"
+		local foundPlayer = player.GetBySteamID64(util.SteamIDTo64(v.steamid))
+
+		if foundPlayer and foundPlayer:GetCharacter() then
+			name = foundPlayer:GetName()
+		end
+
+		v.name = name
 		v.steamid = self.stored[cache_steamid[v.steamid]] or "BOT"
 
 		ourinfo[#ourinfo + 1] = v
-		lastUserID = lastUserID + 1
 	end
 
 	return ourinfo
@@ -125,19 +121,20 @@ function PLUGIN:A2S_PLAYER(ip, port, info)
 		ourinfo[#ourinfo + 1] = data
 	end
 
-    return ourinfo
+	return ourinfo
 end
 
 function PLUGIN:A2S_INFO(ip, port, info) 
+	info.gamemode = "ixhl2rp"
 	info.tags = " gm:ixhl2rp gmc:rp loc:ru"
 
 	return info 
 end
 
-if !modulesAvailable then
-	if !PLUGIN.missingModulesWarned then
-		ErrorNoHalt("[Anonymous System] StatusX or QuaX not found, anonymous system will be disabled!")
-		PLUGIN.missingModulesWarned = true
+if !ainfoAvailable then
+	if !PLUGIN.missingModuleWarned then
+		ErrorNoHalt("[Anonymous System] Module not found, anonymous system will be disabled!")
+		PLUGIN.missingModuleWarned = true
 	end
 
 	local PLAYER = FindMetaTable("Player")

@@ -4,6 +4,8 @@ PLUGIN.name = "Anonymous System"
 PLUGIN.author = "Schwarz Kruppzo"
 PLUGIN.description = ""
 
+PLUGIN.AllowAllConnections = false
+
 ix.chat.Register("connect", {
 	CanSay = function(self, speaker, text)
 		return !IsValid(speaker)
